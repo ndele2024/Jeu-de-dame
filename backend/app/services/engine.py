@@ -4,7 +4,15 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from app.models.enums import MatchResult, Player
-from app.models.game import BOARD_SIZE, GameState, Move, Piece, Position, iter_diagonals
+from app.models.game import (
+    BOARD_SIZE,
+    GameState,
+    Move,
+    Piece,
+    Position,
+    iter_capture_diagonals,
+    iter_move_diagonals,
+)
 
 
 @dataclass
@@ -73,7 +81,7 @@ class CheckersEngine:
         return score if player == Player.WHITE else -score
 
     def _simple_moves(self, state: GameState, start: Position, piece: Piece) -> Iterable[Move]:
-        for dr, dc in iter_diagonals(piece):
+        for dr, dc in iter_move_diagonals(piece):
             destination = Position(start.row + dr, start.col + dc)
             if destination.in_bounds() and state.board[destination.row][destination.col] is None:
                 yield Move(start=start, path=(destination,))
@@ -102,7 +110,7 @@ class CheckersEngine:
         results: list[Move],
     ) -> None:
         found_capture = False
-        for dr, dc in iter_diagonals(piece):
+        for dr, dc in iter_capture_diagonals(piece):
             middle = Position(current.row + dr, current.col + dc)
             landing = Position(current.row + 2 * dr, current.col + 2 * dc)
             if not middle.in_bounds() or not landing.in_bounds():

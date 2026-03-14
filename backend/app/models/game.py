@@ -116,7 +116,11 @@ class GameState:
         }
 
 
-def iter_diagonals(piece: Piece) -> Iterable[tuple[int, int]]:
+def iter_move_diagonals(piece: Piece) -> Iterable[tuple[int, int]]:
     if piece.king:
         return ((-1, -1), (-1, 1), (1, -1), (1, 1))
     return ((piece.player.direction, -1), (piece.player.direction, 1))
+
+
+def iter_capture_diagonals(piece: Piece) -> Iterable[tuple[int, int]]:
+    return ((-1, -1), (-1, 1), (1, -1), (1, 1))
