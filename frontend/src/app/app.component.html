@@ -1,0 +1,129 @@
+<main class="shell">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Simulation IA</p>
+      <h1>Jeu de dames multi-agents</h1>
+      <p class="lede">
+        Lancez une partie entre deux agents IA, suivez sa generation, puis rejouez chaque coup avec des controles de lecture.
+      </p>
+    </div>
+    <div class="status-card">
+      <span>Etat</span>
+      <strong>{{ progressLabel }}</strong>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="match?.progress ?? 0"></div>
+      </div>
+      <small *ngIf="match">Tour {{ match.currentTurn }} / {{ match.totalTurns }}</small>
+    </div>
+  </section>
+
+  <section class="layout">
+    <aside class="panel control-panel">
+      <h2>Configuration</h2>
+      <form [formGroup]="form" (ngSubmit)="startMatch()">
+        <label>
+          Agent blanc
+          <select formControlName="whiteAgent">
+            <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+          </select>
+        </label>
+
+        <label>
+          Agent noir
+          <select formControlName="blackAgent">
+            <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+          </select>
+        </label>
+
+        <label>
+          Temps par tour (1-5s)
+          <input type="number" min="1" max="5" formControlName="turnTimeSeconds" />
+        </label>
+
+        <label>
+          Nombre maximal de tours
+          <input type="number" min="20" max="400" formControlName="maxTurns" />
+        </label>
+
+        <button type="submit" [disabled]="loadingAgents || generating">Demarrer la partie</button>
+      </form>
+
+      <div class="agents">
+        <h3>Agents disponibles</h3>
+        <article *ngFor="let agent of agents">
+          <strong>{{ agent.name }}</strong>
+          <p>{{ agent.description }}</p>
+        </article>
+      </div>
+    </aside>
+
+    <section class="panel board-panel">
+      <div class="board-header">
+        <div>
+          <h2>Relecture de la partie</h2>
+          <p *ngIf="currentTurn">
+            Tour {{ currentTurn.turn }} - {{ currentTurn.agentName }} - {{ currentTurn.decisionTimeMs | number:'1.0-0' }} ms
+          </p>
+        </div>
+        <div class="winner" *ngIf="match?.winner">{{ match?.winner }}</div>
+      </div>
+
+      <div class="board">
+        <ng-container *ngFor="let row of displayedBoard; let rowIndex = index">
+          <div
+            *ngFor="let cell of row; let colIndex = index"
+            class="square"
+            [class.dark]="(rowIndex + colIndex) % 2 === 1"
+          >
+            <div *ngIf="cell" class="piece" [class.black]="cell.startsWith('B')" [class.king]="cell.endsWith('K')">
+              {{ cell.endsWith('K') ? 'D' : '' }}
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="controls">
+        <button type="button" (click)="play()">Play</button>
+        <button type="button" (click)="pause()">Pause</button>
+        <button type="button" (click)="previous()">Reculer</button>
+        <button type="button" (click)="next()">Avancer</button>
+        <button type="button" (click)="stop()">Stop</button>
+        <button type="button" (click)="replay()">Replay</button>
+      </div>
+
+      <label class="speed">
+        Vitesse de lecture
+        <input
+          type="range"
+          min="0.5"
+          max="3"
+          step="0.5"
+          [value]="playbackSpeed"
+          (input)="updateSpeed(+$any($event.target).value)"
+        />
+        <span>{{ playbackSpeed }}x</span>
+      </label>
+    </section>
+
+    <aside class="panel stats-panel">
+      <h2>Statistiques</h2>
+      <p *ngIf="match">Duree totale: {{ match.durationMs | number:'1.0-0' }} ms</p>
+      <div *ngIf="match?.stats as stats">
+        <div class="stat-group" *ngFor="let group of asArray(stats)">
+          <strong>{{ group.key }}</strong>
+          <div *ngIf="asArray(group.value).length; else scalar">
+            <div class="kv" *ngFor="let entry of asArray(group.value)">
+              <span>{{ entry.key }}</span>
+              <span>{{ entry.value }}</span>
+            </div>
+          </div>
+          <ng-template #scalar>
+            <span>{{ group.value }}</span>
+          </ng-template>
+        </div>
+      </div>
+
+<!--      <div *ngIf="match?.error" class="error">{{ match.error }}</div>-->
+    </aside>
+  </section>
+</main>

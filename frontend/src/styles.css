@@ -1,0 +1,27 @@
+:root {
+  --bg: #f4efe4;
+  --panel: rgba(255, 250, 241, 0.85);
+  --ink: #1a1d24;
+  --accent: #c44c35;
+  --accent-dark: #8c2d1d;
+  --board-light: #ecd8b4;
+  --board-dark: #6a4b34;
+  --white-piece: #f9f7ef;
+  --black-piece: #272422;
+  --line: rgba(26, 29, 36, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(196, 76, 53, 0.22), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(106, 75, 52, 0.16), transparent 30%),
+    linear-gradient(135deg, #efe7d8, #f8f5ef 60%, #e6dcc9);
+}
