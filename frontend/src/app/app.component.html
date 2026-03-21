@@ -1,10 +1,12 @@
-<main class="shell">
+<main class="shell" *ngIf="selectedMode; else modeSelection">
   <section class="hero">
     <div>
-      <p class="eyebrow">Simulation IA</p>
-      <h1>Jeu de dames multi-agents</h1>
+      <p class="eyebrow">{{ selectedMode === 'AGENT_VS_AGENT' ? 'Simulation IA' : 'Partie interactive' }}</p>
+      <h1>{{ selectedMode === 'AGENT_VS_AGENT' ? 'Jeu de dames multi-agents' : 'Jeu de dames contre l agent' }}</h1>
       <p class="lede">
-        Lancez une partie entre deux agents IA, suivez sa generation, puis rejouez chaque coup avec des controles de lecture.
+        {{ selectedMode === 'AGENT_VS_AGENT'
+          ? 'Configurez deux agents, lancez la simulation puis rejouez la partie avec les controles de lecture.'
+          : 'Choisissez votre camp, jouez sur le plateau et laissez l agent repondre a chaque tour.' }}
       </p>
     </div>
     <div class="status-card">
@@ -19,21 +21,56 @@
 
   <section class="layout">
     <aside class="panel control-panel">
-      <h2>Configuration</h2>
+      <div class="panel-top">
+        <h2>Configuration</h2>
+        <button type="button" class="ghost" (click)="backToModeSelection()">Changer de mode</button>
+      </div>
+
       <form [formGroup]="form" (ngSubmit)="startMatch()">
         <label>
-          Agent blanc
-          <select formControlName="whiteAgent">
-            <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
-          </select>
+          Mode
+          <input [value]="selectedMode" disabled />
         </label>
 
-        <label>
-          Agent noir
-          <select formControlName="blackAgent">
-            <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
-          </select>
-        </label>
+        <ng-container *ngIf="selectedMode === 'AGENT_VS_AGENT'; else humanConfig">
+          <label>
+            Agent blanc
+            <select formControlName="whiteAgent">
+              <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+            </select>
+          </label>
+
+          <label>
+            Agent noir
+            <select formControlName="blackAgent">
+              <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+            </select>
+          </label>
+        </ng-container>
+
+        <ng-template #humanConfig>
+          <label>
+            Votre camp
+            <select formControlName="humanPlayer" (change)="onHumanPlayerChange($any($event.target).value)">
+              <option value="WHITE">Blanc</option>
+              <option value="BLACK">Noir</option>
+            </select>
+          </label>
+
+          <label *ngIf="form.value.humanPlayer === 'WHITE'">
+            Agent noir
+            <select formControlName="blackAgent">
+              <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+            </select>
+          </label>
+
+          <label *ngIf="form.value.humanPlayer === 'BLACK'">
+            Agent blanc
+            <select formControlName="whiteAgent">
+              <option *ngFor="let agent of agents" [value]="agent.id">{{ agent.name }}</option>
+            </select>
+          </label>
+        </ng-template>
 
         <label>
           Temps par tour (1-5s)
@@ -45,7 +82,9 @@
           <input type="number" min="20" max="400" formControlName="maxTurns" />
         </label>
 
-        <button type="submit" [disabled]="loadingAgents || generating">Demarrer la partie</button>
+        <button type="submit" [disabled]="loadingAgents || generating || submittingMove">
+          {{ selectedMode === 'AGENT_VS_AGENT' ? 'Demarrer la simulation' : 'Demarrer la partie' }}
+        </button>
       </form>
 
       <div class="agents">
@@ -60,29 +99,37 @@
     <section class="panel board-panel">
       <div class="board-header">
         <div>
-          <h2>Relecture de la partie</h2>
+          <h2>{{ selectedMode === 'AGENT_VS_AGENT' ? 'Relecture de la partie' : 'Plateau interactif' }}</h2>
           <p *ngIf="currentTurn">
             Tour {{ currentTurn.turn }} - {{ currentTurn.agentName }} - {{ currentTurn.decisionTimeMs | number:'1.0-0' }} ms
           </p>
+          <p *ngIf="selectedMode === 'HUMAN_VS_AGENT'">{{ humanInstructions }}</p>
         </div>
         <div class="winner" *ngIf="match?.winner">{{ match?.winner }}</div>
       </div>
 
       <div class="board">
         <ng-container *ngFor="let row of displayedBoard; let rowIndex = index">
-          <div
+          <button
             *ngFor="let cell of row; let colIndex = index"
+            type="button"
             class="square"
             [class.dark]="(rowIndex + colIndex) % 2 === 1"
+            [class.clickable]="isHumanTurn"
+            [class.selectable]="isStartSquare(rowIndex, colIndex)"
+            [class.selected]="isSelectedSquare(rowIndex, colIndex)"
+            [class.target]="isTargetSquare(rowIndex, colIndex)"
+            (click)="onSquareClick(rowIndex, colIndex)"
           >
             <div *ngIf="cell" class="piece" [class.black]="cell.startsWith('B')" [class.king]="cell.endsWith('K')">
               {{ cell.endsWith('K') ? 'D' : '' }}
             </div>
-          </div>
+            <span *ngIf="!cell && isTargetSquare(rowIndex, colIndex)" class="target-dot"></span>
+          </button>
         </ng-container>
       </div>
 
-      <div class="controls">
+      <div class="controls" *ngIf="showReplayControls">
         <button type="button" (click)="play()">Play</button>
         <button type="button" (click)="pause()">Pause</button>
         <button type="button" (click)="previous()">Reculer</button>
@@ -91,7 +138,7 @@
         <button type="button" (click)="replay()">Replay</button>
       </div>
 
-      <label class="speed">
+      <label class="speed" *ngIf="showReplayControls">
         Vitesse de lecture
         <input
           type="range"
@@ -103,6 +150,26 @@
         />
         <span>{{ playbackSpeed }}x</span>
       </label>
+
+      <div class="move-panel" *ngIf="selectedMode === 'HUMAN_VS_AGENT'">
+        <div class="panel-top">
+          <h3>Coups disponibles</h3>
+          <button type="button" class="ghost" (click)="clearSelection()" [disabled]="!selectedStartKey">Effacer</button>
+        </div>
+        <p *ngIf="!isHumanTurn">Les coups apparaissent ici des que le moteur attend votre action.</p>
+        <div class="move-list" *ngIf="isHumanTurn">
+          <button
+            type="button"
+            class="move-chip"
+            *ngFor="let move of filteredMoves"
+            (click)="selectMove(move)"
+            [disabled]="submittingMove"
+          >
+            {{ move.start.row }},{{ move.start.col }} -> {{ move.endRow }},{{ move.endCol }}
+            <span *ngIf="move.captures.length"> | prise {{ move.captures.length }}</span>
+          </button>
+        </div>
+      </div>
     </section>
 
     <aside class="panel stats-panel">
@@ -123,7 +190,25 @@
         </div>
       </div>
 
-<!--      <div *ngIf="match?.error" class="error">{{ match.error }}</div>-->
+      <div *ngIf="match?.error" class="error">{{ match?.error }}</div>
     </aside>
   </section>
 </main>
+
+<ng-template #modeSelection>
+  <main class="mode-shell">
+    <section class="mode-hero panel">
+      <p class="eyebrow">Choix du mode</p>
+      <h1>Comment voulez-vous jouer ?</h1>
+      <p class="lede">Commencez par choisir le type de partie, puis configurez les participants et les contraintes de temps.</p>
+    </section>
+
+    <section class="mode-grid">
+      <article class="mode-card" *ngFor="let card of modeCards">
+        <h2>{{ card.title }}</h2>
+        <p>{{ card.description }}</p>
+        <button type="button" (click)="selectMode(card.mode)">Choisir ce mode</button>
+      </article>
+    </section>
+  </main>
+</ng-template>

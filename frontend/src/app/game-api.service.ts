@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AgentDescriptor, MatchRequest, MatchSummary } from './models';
+import { AgentDescriptor, MatchRequest, MatchSummary, PlayerMoveRequest } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class GameApiService {
@@ -18,5 +18,9 @@ export class GameApiService {
 
   getMatch(matchId: string): Observable<MatchSummary> {
     return this.http.get<MatchSummary>(`${this.baseUrl}/matches/${matchId}`);
+  }
+
+  submitPlayerMove(matchId: string, payload: PlayerMoveRequest): Observable<MatchSummary> {
+    return this.http.post<MatchSummary>(`${this.baseUrl}/matches/${matchId}/moves`, payload);
   }
 }
