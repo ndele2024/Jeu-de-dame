@@ -7,7 +7,7 @@ from app.controllers.game_controller import router as game_router
 app = FastAPI(
     title="Jeu de Dames IA",
     version="1.0.0",
-    description="API REST pour simuler et rejouer des parties de dames entre agents IA.",
+    description="API REST pour simuler et rejouer des parties de dames entre agents IA ; ou pour jouer de façon interactive contre un agent IA.",
 )
 
 app.add_middleware(
